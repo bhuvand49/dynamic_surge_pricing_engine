@@ -8,12 +8,12 @@ class DBClient:
             host="localhost",
             database="surge_db",
             user="postgres",
-            password="password"
+            password="****"
         )
         self.cursor = self.conn.cursor()
 
     # -------------------------------
-    # CREATE TABLE (US-013)
+    # CREATE TABLE
     # -------------------------------
     def create_table(self):
         query = """
@@ -30,7 +30,7 @@ class DBClient:
         self.conn.commit()
 
     # -------------------------------
-    # INSERT DATA (US-013)
+    # INSERT DATA
     # -------------------------------
     def insert_record(self, zone, demand, supply, surge_multiplier):
         query = """
@@ -47,26 +47,49 @@ class DBClient:
         self.conn.commit()
 
     # -------------------------------
-    # GET ALL RECORDS (US-014)
+    # GET ALL RECORDS (JSON FORMAT)
     # -------------------------------
     def get_all_records(self):
         query = "SELECT * FROM surge_pricing;"
         self.cursor.execute(query)
-        return self.cursor.fetchall()
+        rows = self.cursor.fetchall()
+
+        result = []
+        for row in rows:
+            result.append({
+                "id": row[0],
+                "zone": row[1],
+                "demand": row[2],
+                "supply": row[3],
+                "surge_multiplier": row[4],
+                "timestamp": str(row[5])
+            })
+
+        return result
 
     # -------------------------------
-    # GET RECORDS BY ZONE (US-014)
+    # GET BY ZONE (JSON FORMAT)
     # -------------------------------
     def get_records_by_zone(self, zone):
-        query = """
-        SELECT * FROM surge_pricing
-        WHERE zone = %s;
-        """
+        query = "SELECT * FROM surge_pricing WHERE zone = %s;"
         self.cursor.execute(query, (zone,))
-        return self.cursor.fetchall()
+        rows = self.cursor.fetchall()
+
+        result = []
+        for row in rows:
+            result.append({
+                "id": row[0],
+                "zone": row[1],
+                "demand": row[2],
+                "supply": row[3],
+                "surge_multiplier": row[4],
+                "timestamp": str(row[5])
+            })
+
+        return result
 
     # -------------------------------
-    # GET RECENT RECORDS (US-014)
+    # GET RECENT (JSON FORMAT)
     # -------------------------------
     def get_recent_records(self):
         query = """
@@ -74,7 +97,20 @@ class DBClient:
         WHERE timestamp >= NOW() - INTERVAL '10 minutes';
         """
         self.cursor.execute(query)
-        return self.cursor.fetchall()
+        rows = self.cursor.fetchall()
+
+        result = []
+        for row in rows:
+            result.append({
+                "id": row[0],
+                "zone": row[1],
+                "demand": row[2],
+                "supply": row[3],
+                "surge_multiplier": row[4],
+                "timestamp": str(row[5])
+            })
+
+        return result
 
     # -------------------------------
     # CLOSE CONNECTION
@@ -82,21 +118,3 @@ class DBClient:
     def close(self):
         self.cursor.close()
         self.conn.close()
-
-
-# -------------------------------
-# TEST BLOCK (OPTIONAL)
-# -------------------------------
-if __name__ == "__main__":
-    db = DBClient()
-    db.create_table()
-
-    # Insert sample data
-    db.insert_record("zone_1", 10, 5, 2.0)
-
-    # Fetch data
-    print("All Records:", db.get_all_records())
-    print("Zone Records:", db.get_records_by_zone("zone_1"))
-    print("Recent Records:", db.get_recent_records())
-
-    db.close()
